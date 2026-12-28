@@ -1,24 +1,29 @@
-# GoldSrcSpr — SprExplorer.exe 逆向还原程序（Qt / MinGW / CMake）
+English | [简体中文](README_zh_CN.md)
 
-**GoldSrcSpr** 是对原版 `SprExplorer.exe`（Wrench Software，2003，Delphi 7 原生 PE32）进行重新逆向分析后，
-使用现代 C++17 + Qt 6 Widgets 重建的实现。逆向依据为 Ghidra 工程与报告
-（516 个应用函数、10 个 DFM 窗体、RTTI 事件绑定、`.spr` / `.pak` / GIF / QC / 调色板行为）。
+# GoldSrcSpr — A Reverse-Engineered Reimplementation of SprExplorer.exe (Qt / MinGW / CMake)
 
-- 程序名：**GoldSrcSpr**，版本 **1.0**（可执行文件 `GoldSrcSpr.exe`，含 Windows 版本信息资源 `1.0.0.0`）
-- 作者：**BigChungusqi、deepseek**
-- 关于对话框已移除原版全部内容与网页链接，仅说明本程序为重新逆向 `SprExplorer.exe` 的还原实现（显示 `Version 1.0`）
-- 新增：**多语言界面**（English / 简体中文，运行时切换）+ **多语言制作器**（可视化新建、编辑、保存、应用语言包）
+**GoldSrcSpr** is a clean-room, functional reimplementation of the original `SprExplorer.exe`
+(Wrench Software, 2003, native Delphi 7 PE32), rebuilt with modern C++17 and Qt 6 Widgets.
+It is based on a fresh reverse-engineering effort using Ghidra and its reports
+(516 application functions, 10 DFM forms, RTTI event bindings, and `.spr` / `.pak` / GIF / QC / palette behavior).
 
-## 构建环境
+- Application: **GoldSrcSpr**, version **1.0** (`GoldSrcSpr.exe`, with Windows version resource `1.0.0.0`)
+- Authors: **BigChungusqi, deepseek**
+- The About dialog removes all original content and web links; it only states that this program is a
+  reimplementation based on reverse engineering `SprExplorer.exe` (shows `Version 1.0`).
+- Added: **multilingual UI** (English / Simplified Chinese, switchable at runtime) +
+  **Language Maker** (visual editor to create, edit, save, and apply language packs).
 
-| 组件 | 版本 |
+## Build Environment
+
+| Component | Version |
 |---|---|
-| Qt（静态） | 6.11.1（由 `qtbase` 以 `-static -static-runtime` 构建） |
-| MinGW | GCC 13.1.0（MinGW-w64） |
+| Qt (static) | 6.11.1 (built from `qtbase` with `-static -static-runtime`) |
+| MinGW | GCC 13.1.0 (MinGW-w64) |
 | CMake | 3.30.5 |
 | Ninja | 1.12.1 |
 
-### 静态 Qt 6 构建（一次性，安装到 `<QtStaticPrefix>`）
+### Build a Static Qt 6 (one-time, installs to `<QtStaticPrefix>`)
 
 ```bash
 mkdir -p <QtStaticBuild> && cd <QtStaticBuild>
@@ -29,7 +34,7 @@ ninja -j6
 cmake --install .
 ```
 
-### 构建 GoldSrcSpr（完全静态链接）
+### Build GoldSrcSpr (fully statically linked)
 
 ```bash
 cmake -S . -B build_static -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -39,20 +44,21 @@ cmake -S . -B build_static -G Ninja -DCMAKE_BUILD_TYPE=Release \
 cmake --build build_static -j4
 ```
 
-`CMakeLists.txt` 在 MinGW 下自动追加 `-static -static-libgcc -static-libstdc++`，并在检测到静态 Qt 时通过
-`qt_import_plugins()` 把 Windows 平台插件、Offscreen 平台插件和 GIF 图像插件静态导入可执行文件。
-产物 `build_static/GoldSrcSpr.exe` 为 **单文件 47 MB**，仅依赖 Windows 系统 DLL（KERNEL32、USER32、GDI32、
-SHELL32、ADVAPI32、OLE32、d3d11、dwmapi 等），**不依赖任何 Qt DLL、MinGW 运行库或外部插件目录**。
+`CMakeLists.txt` automatically adds `-static -static-libgcc -static-libstdc++` under MinGW and,
+when a static Qt kit is detected, imports the Windows, Offscreen, and GIF plugins directly into
+the executable via `qt_import_plugins()`. The resulting `build_static/GoldSrcSpr.exe` is a
+**single ~47 MB file** that depends only on Windows system DLLs (KERNEL32, USER32, GDI32,
+SHELL32, ADVAPI32, OLE32, d3d11, dwmapi, etc.) — **no Qt DLLs, MinGW runtime DLLs, or external plugin directories**.
 
-`dist/` 目录为独立可分发的静态版本，只包含：
+The standalone `dist/` folder contains only:
 
 ```
 dist/
-  GoldSrcSpr.exe     # 静态链接单文件，版本 1.0
-  lang/              # 外部语言包目录（可为空；内置 en / zh_CN 已编入 exe）
+  GoldSrcSpr.exe     # statically linked single file, version 1.0
+  lang/              # external language pack directory (may be empty; en / zh_CN are built in)
 ```
 
-可直接运行：
+Run it directly:
 
 ```bat
 dist\GoldSrcSpr.exe
@@ -60,38 +66,39 @@ dist\GoldSrcSpr.exe sample.spr
 dist\GoldSrcSpr.exe some.pak
 ```
 
-## 目录结构
+## Project Layout
 
-| 路径 | 说明 |
+| Path | Description |
 |---|---|
-| `src/main.cpp` | 入口、浅色 Fusion 主题、I18n 初始化、异常处理 |
-| `src/i18n.*` | 多语言核心：内置资源 `:/lang/en.json`、`:/lang/zh_CN.json`，外部 `<exeDir>/lang/*.json` 覆盖/扩展；`T("source")` 查找当前语言，缺失回退英文 |
-| `src/langmaker.*` | 多语言制作器对话框：语言选择、元数据、字符串表、搜索/仅未翻译过滤、逐条编辑、保存/另存/应用到程序 |
-| `src/aboutdialog.*` | 新关于对话框：GoldSrcSpr 名称、逆向说明、作者 BigChungusqi / deepseek、技术栈；无原版内容与链接 |
-| `src/mainwindow.*` | 主窗体：菜单（含 Language 菜单）、工具栏、帧瓦片列表、动画预览、信息面板、最近文件 `GoldSrcSpr.ini`、运行时界面重译 |
-| `src/sprformat.*` | `IDSP` v2 `.spr` 读写与帧渲染（normal / additive / indexalpha / alphatest） |
-| `src/spritecompiler.*` | 精灵编译：活动帧建 256 色调色板、alphatest 右下角透明色入索引 255、`0.3R+0.6G+0.1B` 最近色、半径、原点 `-(w/2)` |
-| `src/pakarchive.*` | `PACK` 头 + 64 字节目录项读取与提取 |
-| `src/gifencoder.*` | 自实现 GIF89a/LZW 编码器（单帧与 NETSCAPE2.0 循环动画） |
-| `src/exporters.*` | 24bpp BMP/TGA、QC 反编译、RAW 768B / JASC-PAL 调色板导出 |
-| `src/compilewizard.*` | 新建精灵向导（Welcome→Prepare→Kind→Status→**Compile**→Finished）与 QC 解析；`preloadQc()` 可预载 QC |
-| `src/pakform.*` | PAK 浏览器（目录树 + 列表 + 导出/另存/打开；批量导出接入全局进度窗体） |
-| `src/splashscreen.*` | 启动画面（300×200 无边框置顶、GoldSrcSpr 1.0 新绘制图、TimerSplash 1200ms 自动关闭） |
-| `src/progressform.*` | 全局进度窗体 `TProgressForm`（379×120、`&Progress`/`edInfo`/`ProgressBar`/`&Cancel`，可取消批量导出） |
-| `src/palettedialog.*` | 调色板查看与导出 |
-| `src/previewdialog.*`、`src/previewcanvas.*` | 完整预览窗（播放/暂停） |
-| `src/configdialog.*` | 配置窗体（注册/注销 `.spr` 关联、清空最近文件） |
-| `src/exportbmpdialog.*` | 多 BMP 导出（目录 + `%d` 模板校验） |
-| `lang/en.json`、`lang/zh_CN.json` | 内置语言包源码（经 `resources.qrc` 编译进程序） |
-| `tests/core_test.cpp` | 格式/编译器/编码器/PAK 核心自测（55 项） |
-| `tests/ui_smoke.cpp` | 全部窗体 GUI 冒烟测试、语言切换与多语言制作器端到端测试并输出截图 |
-| `GoldSrcSpr.rc` | Windows 版本信息资源（FileVersion / ProductVersion = 1.0） |
-| `shots/` | GUI 测试截图（由 `ui_smoke` 运行时生成，不纳入仓库） |
+| `src/main.cpp` | Entry point, light Fusion theme, I18n initialization, exception handling |
+| `src/i18n.*` | Localization core: built-in `:/lang/en.json`, `:/lang/zh_CN.json`; external `<exeDir>/lang/*.json` override/extend them; `T("source")` looks up the active language, falling back to English |
+| `src/langmaker.*` | Language Maker dialog: language selection, metadata, string table, search / untranslated-only filter, per-entry editing, save / save as / apply |
+| `src/aboutdialog.*` | New About dialog: GoldSrcSpr name, reverse-engineering note, authors BigChungusqi / deepseek, tech stack; no original content or links |
+| `src/mainwindow.*` | Main window: menus (including Language), toolbar, frame tile list, animation preview, information panel, recent files (`GoldSrcSpr.ini`), live UI retranslation |
+| `src/sprformat.*` | `IDSP` v2 `.spr` reading/writing and frame rendering (normal / additive / indexalpha / alphatest) |
+| `src/spritecompiler.*` | Sprite compilation: 256-color palette from the active frame, alphatest transparent bottom-right pixel mapped to index 255, `0.3R+0.6G+0.1B` nearest color, radius, origin `-(w/2)` |
+| `src/pakarchive.*` | Reading and extracting `PACK` headers with 64-byte directory entries |
+| `src/gifencoder.*` | Self-implemented GIF89a/LZW encoder (single frame and NETSCAPE2.0 looping animation) |
+| `src/exporters.*` | 24bpp BMP/TGA, QC decompilation, RAW 768-byte / JASC-PAL palette export |
+| `src/compilewizard.*` | New-sprite wizard (Welcome → Prepare → Kind → Status → **Compile** → Finished) and `.qc` parsing; `preloadQc()` pre-loads a QC script |
+| `src/pakform.*` | PAK browser (directory tree + list + export/save-as/open; batch export wired to the global progress form) |
+| `src/splashscreen.*` | Splash screen (300×200, borderless, always on top, newly drawn GoldSrcSpr 1.0 art, auto-closes after 1200 ms via TimerSplash) |
+| `src/progressform.*` | Global progress form `TProgressForm` (379×120, `&Progress` / `edInfo` / `ProgressBar` / `&Cancel`, cancelable batch export) |
+| `src/palettedialog.*` | Palette viewer and exporter |
+| `src/previewdialog.*`, `src/previewcanvas.*` | Full preview window (play/pause) |
+| `src/configdialog.*` | Configuration dialog (register/unregister `.spr` association, clear recent files) |
+| `src/exportbmpdialog.*` | Multi-BMP export (directory + `%d` template validation) |
+| `lang/en.json`, `lang/zh_CN.json` | Built-in language pack sources (compiled into the app via `resources.qrc`) |
+| `tests/core_test.cpp` | Core format/compiler/encoder/PAK self-test (55 checks) |
+| `tests/ui_smoke.cpp` | GUI smoke test covering all windows, language switching, and Language Maker end-to-end, with screenshot output |
+| `GoldSrcSpr.rc` | Windows version resource (FileVersion / ProductVersion = 1.0) |
+| `shots/` | GUI test screenshots (generated by `ui_smoke` at runtime; not included in the repository) |
 
-## 多语言机制
+## Localization
 
-- 源字符串（英文）直接作为查表键，界面代码通过 `T("...")` 取当前语言译文；当前语言缺项或空译文时回退英文。
-- 语言包为 UTF-8 JSON：
+- English source strings are used directly as lookup keys; UI code calls `T("...")` to fetch the active
+  translation, falling back to English when a key is missing or empty.
+- Language packs are UTF-8 JSON:
 
 ```json
 {
@@ -103,54 +110,75 @@ dist\GoldSrcSpr.exe some.pak
 }
 ```
 
-- 内置 `en`（274 条）与 `zh_CN`（274 条，全部已翻译）随程序资源打包；
-- 外部语言包放在 `<exeDir>/lang/<code>.json`，同名 `code` 覆盖内置包；
-- **系统语言检查**：启动时读取 `QLocale::system()`（优先 `uiLanguages()`，再退回 `name()`），按地区/语言前缀匹配可用语言包；
-  未设置 `CONFIG/Language` 时自动显示系统对应语言；**Language** 菜单顶部显示 `System language: <系统区域> (<匹配语言>)`，
-  并在匹配的语言项后标注 `[system]`；
-- 主菜单 **Language（语言）** 列出全部可用语言（单项勾选切换，界面即时重译并写入 `GoldSrcSpr.ini` 的 `CONFIG/Language`）；
-- 菜单项 **Language Maker...（多语言制作器）** 打开制作器，**Open language folder** 打开外部语言目录。
+- Built-in `en` (274 entries) and `zh_CN` (274 entries, fully translated) are bundled as resources.
+- External packs go in `<exeDir>/lang/<code>.json`; a matching `code` overrides the built-in pack.
+- **System language detection**: on startup, `QLocale::system()` is queried (`uiLanguages()` first,
+  then `name()`) and matched against available packs by locale or language prefix. When
+  `CONFIG/Language` is unset, the OS language is selected automatically. The **Language** menu
+  displays `System language: <locale> (<matched pack>)` at the top and tags the matching entry with `[system]`.
+- The **Language** menu lists all available packs (single-selection checkable items, live UI
+  retranslation, persisted to `CONFIG/Language` in `GoldSrcSpr.ini`).
+- **Language Maker...** opens the visual editor; **Open language folder** opens the external pack folder.
 
-### 多语言制作器使用
+### Using Language Maker
 
-1. `Language` → `Language Maker...`。
-2. 顶部选择现有语言编辑，或点击 **New language** 新建（填写 Code / Display name / Authors / Version）。
-3. 左侧表格列出全部 274 条原文与译文；可用搜索框按原文/译文筛选，或勾选 **Only untranslated entries** 只看未翻译项。
-4. 选中条目后在右侧修改译文，点击 **Apply translation** 更新（占位符 `%1`、`%2`、`%d` 需保留；留空表示回退英文）。
-5. **Save file** 保存到 `lang/<code>.json`；**Save As...** 导出到任意 JSON；**Apply language** 保存到程序 `lang/` 目录并立即切换界面到该语言（对话框关闭后主窗口已重译）。
-6. 删除外部语言文件可用 **Delete file**（内置语言需先生成外部覆盖文件后才可删除覆盖）。
+1. `Language` → `Language Maker...`.
+2. Select an existing language to edit, or click **New language** (fill in Code / Display name / Authors / Version).
+3. The left table lists all 274 source strings and translations; use the search box to filter by
+   source/translation, or check **Only untranslated entries**.
+4. Select an entry, edit its translation on the right, and click **Apply translation**
+   (keep placeholders such as `%1`, `%2`, `%d`; leave blank to fall back to English).
+5. **Save file** writes `lang/<code>.json`; **Save As...** exports to any JSON path;
+   **Apply language** saves to the application's `lang/` directory and immediately switches the UI
+   (the main window is retranslated once the dialog closes).
+6. **Delete file** removes an external pack (built-in languages require an external override first).
 
-## 还原功能
+## Implemented Features
 
-- 启动：300×200 无边框置顶启动画面（新绘制的 GoldSrcSpr 1.0 图，无原版标识/版权/链接），TimerSplash 1200ms 自动关闭，
-  点击或开始加载时提前关闭。
-- 主窗口：`GoldSrcSpr 1.0 - <file>` 标题、File/Edit/Frame/Sequence/Preview/Language/Help 菜单、工具栏、帧瓦片列表、
-  帧列表右键菜单（自绘 `Frame Index <%d>` 标题、Copy、Single selection 的 BMP/TGA、Multiple selection 的动画 GIF/BMP 数组，按帧数动态启用）、
-  Preview（1:1 / 适应 / 完整 + 100ms 动画）、Information（类型/格式/尺寸/帧数/包围半径）、底部提示与 `[FS]`/`[PAK]` 状态
-  （初始保留 DFM 的 `[FAT]`）；加载精灵时切换 StatusBar 的 `loading` 页（`Loading sprite...` + 进度条），完成后返回 `default` 页。
-- 全局进度窗体 `TProgressForm`：`&Progress` 分组框、`edInfo` 只读状态框与 `ProgressBar`，PAK 批量导出显示
-  `Exporting files from pack...` 与逐条 `Extracting ...`，点击 `&Cancel` 中止后续提取。
-- 文件：打开 `.spr`、文件夹内上一张/下一张（Q/W）循环、下拉列表跳转、最近文件（最多 5 条，`GoldSrcSpr.ini`）、
-  打开/关闭/显示 PAK 浏览器、从 PAK 加载并导航。
-- PAK 浏览：`&File`（Open.../Close）与 `&Object`（Save object.../Export object(s)...）菜单栏、工具栏与列表右键菜单、
-  树节点点击显示 `Format_FileSize` 文件夹与选中条目大小汇总、双击树节点打开 `.spr` 并关闭浏览窗口。
-- 导出：单帧 BMP/TGA、复制帧到剪贴板、多选帧合并 GIF、多帧导出多个 BMP（`%d` 模板）、整段 QC 反编译、整段动画 GIF。
-- 调色板：256 色查看、Hex/RGB 显示、RAW 768B 与 JASC-PAL 导出。
-- 新建向导：6 页（Welcome / Prepare / Kind / Status / **Compile** / Finished），从头创建或读取 `.qc`；
-  位图列表增删/上下移/排序/预览；4 种纹理格式、5 种精灵类型、活动帧；尺寸警告（非 8 的倍数、超过 256 像素）；
-  Compile 页显示 `Compilation progress` 进度条并自动进入 Finished，编译写出 `.spr`。
-- 配置/关于/帮助：注册/注销 `.spr` 关联（ProgID `GoldSrcSpr.spr`）、清空最近文件、新关于对话框；HTML 手册菜单及工具栏按钮已删除。
+- **Startup**: 300×200 borderless, always-on-top splash with newly drawn GoldSrcSpr 1.0 art (no
+  original branding, copyright, or links); auto-closes after 1200 ms, or early on click / load start.
+- **Main window**: `GoldSrcSpr 1.0 - <file>` title; File / Edit / Frame / Sequence / Preview /
+  Language / Help menus; toolbar; frame tile list; frame-list context menu (owner-drawn
+  `Frame Index <%d>` header, Copy, Single selection BMP/TGA, Multiple selection animated GIF /
+  BMP array, enabled dynamically by selection and frame count); Preview (1:1 / Fit / Full +
+  100 ms animation); Information (type / format / dimensions / frame count / bounding radius);
+  hint bar and `[FS]` / `[PAK]` status (initial `[FAT]` from the DFM). Loading a sprite switches
+  the StatusBar to its `loading` page (`Loading sprite...` + progress bar) and back to `default` when done.
+- **Global progress form `TProgressForm`**: `&Progress` group box, read-only `edInfo`, and
+  `ProgressBar`; PAK batch export shows `Exporting files from pack...` and per-file
+  `Extracting ...`; `&Cancel` aborts further extraction.
+- **Files**: open `.spr`, previous/next sprite in folder (Q/W, wrapping), combo-box jump,
+  recent files (up to 5, stored in `GoldSrcSpr.ini`), open/close/show PAK browser, load and
+  navigate entries from a PAK.
+- **PAK browsing**: `&File` (Open.../Close) and `&Object` (Save object.../Export object(s)...)
+  menu bar, toolbar, and list context menu; clicking a tree node shows `Format_FileSize`
+  folder and selected-entry size summaries; double-clicking a tree node opens the `.spr` and
+  closes the browser window.
+- **Export**: single-frame BMP/TGA, copy frame to clipboard, merge selected frames into GIF,
+  export multiple BMPs (`%d` template), decompile a whole sequence to QC, export animated GIF.
+- **Palette**: 256-color viewer with Hex/RGB display; RAW 768-byte and JASC-PAL export.
+- **New sprite wizard**: 6 pages (Welcome / Prepare / Kind / Status / **Compile** / Finished),
+  from scratch or from a `.qc` script; bitmap list add/remove/move/sort/preview; 4 texture
+  formats, 5 sprite types, active frame; dimension warnings (not a multiple of 8, over 256 px);
+  the Compile page shows a `Compilation progress` bar and advances to Finished automatically.
+- **Config / About / Help**: register/unregister `.spr` association (ProgID `GoldSrcSpr.spr`),
+  clear recent files, new About dialog; the HTML manual menu and toolbar button have been removed.
 
-## 与原始程序的已知差异
+## Known Differences from the Original
 
-1. `.spr` 帧数据严格按原始程序未压缩格式读写，不兼容 GoldSrc 标准 RLE（原始程序同样不支持）。
-2. GIF 编码器为重新实现，视觉与帧序一致，但不保证与原始内嵌 RxGIF 输出逐字节相同。
-3. 文件关联写入 `HKCU/HKCR` 的 `GoldSrcSpr.spr` ProgID 与 `_auto_file` 键，语义等价但注册表值细节略有简化。
-4. QC 导出按逆向结论写出 `$frame 帧号 0 0 0`；自身解析 QC 时忽略 `$frame` 附加参数，按 `$load` 顺序编译。
-5. 配置文件名改为 `GoldSrcSpr.ini`（原名 `SprExplo.ini`）。
-6. 启动画面为重新绘制的 GoldSrcSpr 1.0 图（尺寸与显示时机按 `TSPLASH.dfm` / `TimerSplash` 还原），未复用原版含旧名称与版权的位图。
+1. `.spr` frame data is read/written strictly in the original program's uncompressed format;
+   standard GoldSrc RLE is not supported (the original does not support it either).
+2. The GIF encoder is a fresh implementation: visually and frame-order equivalent, but not
+   guaranteed to be byte-for-byte identical to the original embedded RxGIF output.
+3. File association writes `HKCU/HKCR` with the `GoldSrcSpr.spr` ProgID and `_auto_file` key;
+   semantically equivalent, with slightly simplified registry values.
+4. QC export writes `$frame <index> 0 0 0` per reverse-engineering findings; QC import ignores
+   extra `$frame` arguments and compiles in `$load` order.
+5. The settings file is renamed to `GoldSrcSpr.ini` (originally `SprExplo.ini`).
+6. The splash artwork is newly drawn for GoldSrcSpr 1.0 (size and timing follow `TSPLASH.dfm` /
+   `TimerSplash`); the original bitmap containing legacy branding and copyright was not reused.
 
-## 自测
+## Self-Tests
 
 ```bash
 cd build_static
@@ -158,10 +186,15 @@ cd build_static
 ./ui_smoke.exe "<sample.spr>" "<shots_dir>"
 ```
 
-静态版本无需设置 `QT_QPA_PLATFORM_PLUGIN_PATH` / `QT_PLUGIN_PATH`，也无需 Qt DLL 在 `PATH` 中。
+The static build needs neither `QT_QPA_PLATFORM_PLUGIN_PATH` / `QT_PLUGIN_PATH` nor Qt DLLs on `PATH`.
 
-`ui_smoke` 覆盖：系统语言检测与映射（含 `detectSystemLanguage`、Language 菜单系统语言提示与 `[system]` 标记）、
-HTML 菜单移除、启动画面（尺寸/无边框/置顶/1200ms 自动关闭/点击关闭）、全局进度窗体（DFM 布局/Start/SetText/Cancel/Finish 与
-PAK 批量导出中途取消）、主窗体与 StatusBar `loading` 页及 `[FS]`/`[PAK]` 状态、帧列表右键菜单（标题/子菜单/动态启用）、
-新建向导（BMP 与 QC 两条路径及 6 页 Compile 进度）、PAK 浏览（菜单栏/大小汇总/树双击开图并关闭窗口）、导航、导出、调色板、
-预览、关于（校验作者/逆向说明/已移除旧内容与链接）、中文切换、界面实时重译、多语言制作器新建语言→翻译→应用→运行时生效→恢复英文。
+`ui_smoke` covers: system language detection and mapping (`detectSystemLanguage`, Language menu
+system-language notice and `[system]` tag), HTML menu removal, splash screen (size / borderless /
+always-on-top / 1200 ms auto-close / click-to-close), global progress form (DFM layout /
+Start / SetText / Cancel / Finish and mid-batch PAK export cancellation), main window and StatusBar
+`loading` page with `[FS]` / `[PAK]` status, frame-list context menu (header / submenus / dynamic
+enablement), new-sprite wizard (both BMP and QC paths with the 6-page Compile progress), PAK
+browser (menu bar / size summaries / tree double-click to open and close), navigation, export,
+palette, preview, About (authors / reverse-engineering note / removal of original content and
+links), Chinese switching, live UI retranslation, and Language Maker end-to-end
+(create language → translate → apply → runtime effect → restore English).
